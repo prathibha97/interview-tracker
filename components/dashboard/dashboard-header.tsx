@@ -1,78 +1,41 @@
-// components/dashboard/dashboard-header.tsx
-
 'use client';
 
+import { BrandMark } from '@/components/brand/brand-mark';
+
+import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
+import { Menu, PanelLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User } from '@/lib/generated/prisma';
+import { UserRole } from '@/lib/generated/prisma';
+import { DashboardNav } from './dashboard-nav';
 
-interface DashboardHeaderProps {
-  user: User;
-}
+type HeaderUser = { name?: string | null; email?: string | null; image?: string | null; role?: UserRole };
 
-export function DashboardHeader({ user }: DashboardHeaderProps) {
-  const userInitials =
-    user?.name
-      ?.split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase() || 'U';
-
+export function DashboardHeader({ user }: { user: HeaderUser }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const section = pathname.split('/')[2];
+  const title = section ? section.charAt(0).toUpperCase() + section.slice(1) : 'Hiring desk';
+  const initials = user.name?.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'U';
   return (
-    <header className='sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-white px-4 md:px-6'>
-      <Link href='/dashboard' className='flex items-center gap-2'>
-        <span className='text-xl font-bold'>Interview Tracker</span>
-      </Link>
-      <div className='flex items-center gap-4'>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant='ghost' className='relative h-10 w-10 rounded-full'>
-              <Avatar>
-                <AvatarImage
-                  src={user?.image || ''}
-                  alt={user?.name || 'User'}
-                />
-                <AvatarFallback>{userInitials}</AvatarFallback>
-              </Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            <div className='flex items-center justify-start gap-2 p-2'>
-              <div className='flex flex-col space-y-1 leading-none'>
-                {user?.name && <p className='font-medium'>{user.name}</p>}
-                {user?.email && (
-                  <p className='w-[200px] truncate text-sm text-muted-foreground'>
-                    {user.email}
-                  </p>
-                )}
-              </div>
-            </div>
-            <DropdownMenuItem asChild>
-              <Link href='/dashboard/profile'>Profile</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href='/dashboard/settings'>Settings</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className='cursor-pointer'
-              onSelect={(event) => {
-                event.preventDefault();
-                signOut({ callbackUrl: '/login' });
-              }}
-            >
-              Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+    <header className='workspace-header'>
+      <Link href='/dashboard' className='workspace-brand'><BrandMark /><span>Stagebook</span></Link>
+      <div className='workspace-breadcrumb'>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild><Button variant='ghost' size='icon' className='md:hidden' aria-label='Open navigation'><Menu aria-hidden='true' /></Button></DialogTrigger>
+          <DialogContent className='max-w-sm'><DialogTitle>Stagebook</DialogTitle><DialogDescription>Navigate your hiring workspace.</DialogDescription><DashboardNav role={user.role} mobile onNavigate={() => setOpen(false)} /></DialogContent>
+        </Dialog>
+        <PanelLeft className='hidden md:block' size={16} aria-hidden='true' /><span className='hidden lg:inline'>Workspace <span className='mx-3 opacity-40'>/</span></span><span>{title}</span>
       </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant='ghost' className='workspace-account' aria-label='Open account menu'><span className='hidden sm:block'>{user.name || 'Your account'}</span><Avatar className='size-8'><AvatarImage src={user.image || ''} alt='' /><AvatarFallback>{initials}</AvatarFallback></Avatar></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-56'><div className='border-b px-2 py-3'><p className='font-medium'>{user.name}</p><p className='truncate text-sm text-muted-foreground'>{user.email}</p></div><DropdownMenuItem asChild><Link href='/dashboard/profile'>Your profile</Link></DropdownMenuItem>{user.role === UserRole.ADMIN && <DropdownMenuItem asChild><Link href='/dashboard/settings'>Workspace settings</Link></DropdownMenuItem>}<DropdownMenuItem onSelect={() => void signOut({ callbackUrl: '/login' })}>Sign out</DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>
     </header>
   );
 }

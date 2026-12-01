@@ -1,4 +1,4 @@
-# Interview Tracker
+# Stagebook
 
 A personal recruitment-workflow project built with Next.js, TypeScript, Prisma and PostgreSQL. It brings candidate records, open positions, interviews, feedback and configurable hiring stages into one application.
 
@@ -14,19 +14,19 @@ The source includes:
 - NextAuth authentication with credentials and Google/GitHub provider configuration.
 - Email notification integration using Resend.
 
-This describes the implemented source modules; it does not assert that every workflow or deployment has been verified end to end. A revamp is planned.
+This describes the implemented source modules; it does not assert that every workflow or deployment has been verified end to end. The interface uses an action-focused Hiring desk, position pipelines, and interview briefs.
 
 ## Stack
 
-- Next.js 15, React 19 and TypeScript.
-- Prisma 6 and PostgreSQL.
+- Next.js 16.4, React 19.3 and TypeScript 6.0.
+- Prisma 7.10 with the PostgreSQL driver adapter.
 - NextAuth v5 beta and the Prisma adapter.
 - Tailwind CSS, Radix UI components, React Hook Form and Zod.
 - Recharts for reporting interfaces; Resend for email.
 
 ## Local setup
 
-Requirements: Node.js, Yarn Classic (the repository declares Yarn 1.22.22), PostgreSQL and development credentials for the integrations you enable. Docker Compose is available for the local database.
+Requirements: Node.js 24 or later, Yarn Classic (the repository declares Yarn 1.22.22), PostgreSQL and development credentials for the integrations you enable. Docker Compose is available for the local database.
 
 ```sh
 git clone https://github.com/prathibha97/interview-tracker.git
@@ -74,8 +74,29 @@ The repository includes seed/reset scripts. Review their effects before running 
 
 ## Development status
 
-The current package has a build script but no test script. Authentication/authorisation, notification flows, form validation and integration tests are areas for review during the revamp. This documentation update inspected source and configuration; it did not run the application, send notifications, or validate a deployed environment.
+Focused tests cover missing panel feedback, credential validation, table rendering, and calendar rendering. The redesign was verified locally against an isolated PostgreSQL database; OAuth, email delivery and deployment still require your integration credentials and separate verification. Existing authorization rules need a dedicated review before a public multi-user launch.
 
 ```sh
+yarn typecheck
+yarn lint
+yarn test
 yarn build
 ```
+
+## Interface behavior
+
+The Hiring desk derives follow-ups from live records. It shows incomplete panel feedback and active candidates with an active position but no scheduled/completed interview. Managers see the team queue; other users see interviews assigned to them. Canceled and no-show interviews do not prevent a new scheduling task. Terminal, inactive and archived candidates are excluded.
+
+Position pipelines group active candidates by their latest scheduled/completed interview for that position, using the configured workflow stages. They do not store or advance a separate candidate-stage field. Previous workflow stages remain visible in a separate group. Scheduling an interview updates the derived pipeline.
+
+The Hiring desk and interview brief explicitly display UTC. Scheduling controls use the browser's local date/time; dates are stored as timestamps. No arbitrary company timezone is inferred.
+
+The landing page's sample records are labeled as illustrative. They are not live records or customer claims. This is an original personal project by Prathibha.
+
+## Dependency upgrade notes
+
+Packages are pinned to resolved releases and the Yarn Classic lockfile is retained. Prisma uses the newest stable 7.x release instead of the 8.x release candidate currently tagged `latest`. NextAuth remains on its v5 beta line because the application uses v5 APIs. TypeScript 6.0.3 and ESLint 9.39.5 are the newest versions within the installed lint plugins' declared peer ranges; TypeScript 7 and ESLint 10 are deferred until those peers support them. React Spinners uses its maintained `latest` tag, 0.17.1; an old 1.0.0 package targets React 14/15.
+
+Prisma connection URLs now live in `prisma.config.ts`; runtime connections use `@prisma/adapter-pg`. The seed script uses that same adapter. No database schema migration is required for the redesign. The install script generates the client; it does not run migrations or seed/reset data.
+
+Next.js request interception is now in `proxy.ts`. ESLint uses its native flat configuration and runs independently of `next build`. Native font stacks avoid build-time font downloads.

@@ -38,7 +38,7 @@ const candidateSchema = z.object({
   email: z.string().email('Invalid email address'),
   phone: z.string().optional(),
   status: z.nativeEnum(CandidateStatus),
-  positionId: z.string().optional(),
+  positionId: z.string().optional().transform(value => value && value !== 'None' ? value : null),
   source: z.string().optional(),
   resumeUrl: z.string().url().optional().or(z.literal('')),
   notes: z.string().optional(),
@@ -61,7 +61,7 @@ export function CandidateForm({
   const [error, setError] = useState<string | null>(null);
 
   // Default values for the form
-  const defaultValues: Partial<CandidateFormValues> = {
+  const defaultValues: Partial<z.input<typeof candidateSchema>> = {
     name: candidate?.name || '',
     email: candidate?.email || '',
     phone: candidate?.phone || '',
@@ -72,7 +72,7 @@ export function CandidateForm({
     notes: '',
   };
 
-  const form = useForm<CandidateFormValues>({
+  const form = useForm<z.input<typeof candidateSchema>, unknown, CandidateFormValues>({
     resolver: zodResolver(candidateSchema),
     defaultValues,
     mode: 'onBlur',

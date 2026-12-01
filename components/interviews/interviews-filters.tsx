@@ -241,7 +241,7 @@ export function InterviewsFilters() {
             selected={dateRange}
             onSelect={setDateRange}
             numberOfMonths={2}
-            initialFocus
+            autoFocus
           />
           <div className="border-t p-3 flex justify-end space-x-2">
             <Button

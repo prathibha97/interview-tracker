@@ -1,111 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { ReportFilters, MonthlyHireData } from '@/data/reports';
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getMonthlyHiresReport } from '@/actions/reports';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import type { ReportFilters } from '@/data/reports';
+import { countAxis } from '@/lib/report-chart';
+import { ReportMetrics, ReportPanel, ReportState, useReport } from './report-primitives';
 
-interface MonthlyHiresReportProps {
-  filters: ReportFilters;
-}
-
-export function MonthlyHiresReport({ filters }: MonthlyHiresReportProps) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [data, setData] = useState<MonthlyHireData[]>([]);
-  const [totalHires, setTotalHires] = useState(0);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      try {
-        const result = await getMonthlyHiresReport(filters);
-        setData(result.data);
-        setTotalHires(result.totalHires);
-      } catch (error) {
-        console.error('Error fetching monthly hires data:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [filters]);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Monthly Hires</CardTitle>
-        <CardDescription>Number of candidates hired per month</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className='mb-6'>
-          <div className='p-4 bg-slate-50 rounded-md inline-block'>
-            <div className='text-3xl font-bold'>
-              {isLoading ? '...' : totalHires}
-            </div>
-            <p className='text-sm text-muted-foreground'>
-              Total hires in period
-            </p>
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className='flex justify-center items-center h-80'>
-            <p className='text-muted-foreground'>Loading...</p>
-          </div>
-        ) : totalHires === 0 ? (
-          <div className='flex justify-center items-center h-80'>
-            <p className='text-muted-foreground'>
-              No data available for the selected filters
-            </p>
-          </div>
-        ) : (
-          <div className='h-96'>
-            <ResponsiveContainer width='100%' height='100%'>
-              <BarChart
-                data={data}
-                margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-              >
-                <CartesianGrid strokeDasharray='3 3' />
-                <XAxis dataKey='month' />
-                <YAxis allowDecimals={false} />
-                <Tooltip
-                  formatter={(value) => [`${value} hires`, 'Hires']}
-                  labelFormatter={(label) => `Month: ${label}`}
-                />
-                <Bar dataKey='count' name='Hires' fill='#22c55e' />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-
-        <div className='mt-4 grid gap-4 md:grid-cols-3 lg:grid-cols-4'>
-          {data.map((item) => (
-            <div
-              key={item.month}
-              className='flex justify-between p-3 border rounded-md'
-            >
-              <span className='font-medium'>{item.month}</span>
-              <span>{item.count}</span>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
+export function MonthlyHiresReport({ filters }: { filters: ReportFilters }) {
+  const { data, error } = useReport(getMonthlyHiresReport, filters);
+  const axis = countAxis(data?.data.map(item => item.count) ?? []);
+  const period = data?.data.length ? `${data.data[0].month} – ${data.data[data.data.length - 1].month}` : 'Selected period';
+  return <ReportPanel title='Hiring over time' description='Monthly counts of candidates currently marked as hired.' note='Months are based on each hired candidate’s last profile update. Later edits can move a record between months; this is not a historical hiring-event log.'>{!data ? <ReportState error={error} /> : <>
+    <ReportMetrics items={[{ label: 'Hired candidates', value: data.totalHires }, { label: 'Months in view', value: data.data.length }, { label: 'Monthly average', value: data.data.length ? (data.totalHires / data.data.length).toFixed(1) : '—' }]} />
+    <div className='report-chart-title'><h3>Monthly hires</h3><span>{period}</span></div>
+    {data.data.length ? <><div className='monthly-chart' role='group' aria-label={`Monthly hires, ${period}. ${data.totalHires} hired ${data.totalHires === 1 ? 'candidate' : 'candidates'}. Exact figures follow the chart.`}><ResponsiveContainer width='100%' height='100%' minWidth={0}><BarChart accessibilityLayer data={data.data} margin={{ top: 28, right: 12, left: -18, bottom: 0 }} barCategoryGap='35%'><CartesianGrid vertical={false} stroke='var(--border)' /><XAxis dataKey='month' axisLine={false} tickLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} tickMargin={12} minTickGap={22} tickFormatter={month => String(month).split(' ')[0]} /><YAxis domain={[0, axis.maximum]} ticks={axis.ticks} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} tickMargin={8} /><Tooltip cursor={{ fill: 'var(--accent)', opacity: 0.6 }} contentStyle={{ background: 'var(--popover)', color: 'var(--popover-foreground)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, padding: '10px 14px', boxShadow: 'none' }} formatter={value => [`${value} ${value === 1 ? 'hire' : 'hires'}`, 'Candidates']} /><Bar dataKey='count' name='Hires' fill='var(--primary)' maxBarSize={28} radius={[4, 4, 0, 0]} isAnimationActive={false}><LabelList dataKey='count' position='top' fill='var(--foreground)' fontSize={12} formatter={value => Number(value) > 0 ? String(value) : ''} /></Bar></BarChart></ResponsiveContainer></div>{data.totalHires === 0 && <p className='report-zero-note'>No hires recorded in this period. Zero months are included.</p>}<details className='report-figures'><summary>View monthly figures</summary><table><caption className='sr-only'>Monthly hires, {period}</caption><thead><tr><th scope='col'>Month</th><th scope='col'>Hires</th></tr></thead><tbody>{data.data.map(item => <tr key={item.month}><th scope='row'>{item.month}</th><td>{item.count}</td></tr>)}</tbody></table></details></> : <ReportState empty />}
+  </>}</ReportPanel>;
 }

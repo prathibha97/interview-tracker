@@ -26,7 +26,7 @@ export const CardWrapper: FC<CardWrapperProps> = ({
   showSocial,
 }) => {
   return (
-    <Card className='w-[400px] shadow-md mx-auto mt-10'>
+    <Card className='w-full max-w-[440px] mx-auto'>
       <CardHeader>
         <Header label={headerLabel} />
       </CardHeader>

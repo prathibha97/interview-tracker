@@ -43,7 +43,7 @@ import { addHours, format, setHours, setMinutes } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 // Form schema
@@ -72,7 +72,7 @@ interface InterviewFormProps {
       })
     | null;
   defaultCandidateId?: string;
-  candidates: { id: string; name: string }[];
+  candidates: { id: string; name: string; positionId?: string | null }[];
   positions: { id: string; title: string }[];
   interviewers: { id: string; name: string; email: string }[];
   isEdit?: boolean;
@@ -89,10 +89,7 @@ export function InterviewForm({
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [stages, setStages] = useState<
-    { id: string; name: string; order: number }[]
-  >([]);
-  const [isLoadingStages, setIsLoadingStages] = useState(false);
+  const [stageResult, setStageResult] = useState<{ positionId: string; stages: { id: string; name: string; order: number }[]; failed?: boolean } | null>(null);
 
   // Default start time (current hour + 1, rounded to next 30 min)
   const defaultStartTime = setMinutes(
@@ -116,7 +113,7 @@ export function InterviewForm({
     status: interview?.status || InterviewStatus.SCHEDULED,
     candidateId: interview?.candidateId || defaultCandidateId || '',
     positionId: interview?.positionId || '',
-    stageId: interview?.stageId || '',
+    stageId: interview?.stageId || null,
     interviewerIds: interview?.interviewers.map((i) => i.id) || [],
   };
 
@@ -126,36 +123,33 @@ export function InterviewForm({
   });
 
   // Watch for positionId changes to load stages
-  const positionId = form.watch('positionId');
+  const positionId = useWatch({ control: form.control, name: 'positionId' });
 
-  // Fetch stages when position changes
+  const stages = stageResult?.positionId === positionId ? stageResult.stages : [];
+  const isLoadingStages = !!positionId && stageResult?.positionId !== positionId;
+
   useEffect(() => {
-    if (!positionId) {
-      setStages([]);
-      return;
-    }
-
+    if (!positionId) return;
+    const controller = new AbortController();
     async function fetchStages() {
-      setIsLoadingStages(true);
       try {
-        const response = await fetch(`/api/positions/${positionId}/stages`);
-
-        if (response.ok) {
-          const data = await response.json();
-          setStages(data);
-        }
+        const response = await fetch(`/api/positions/${positionId}/stages`, { signal: controller.signal });
+        if (!response.ok) throw new Error('Could not load interview stages');
+        const data = await response.json();
+        if (!controller.signal.aborted) setStageResult({ positionId, stages: data });
       } catch (error) {
-        console.error('Failed to fetch stages:', error);
-      } finally {
-        setIsLoadingStages(false);
+        if (!controller.signal.aborted) {
+          console.error('Failed to fetch stages:', error);
+          setStageResult({ positionId, stages: [], failed: true });
+        }
       }
     }
-
-    fetchStages();
+    void fetchStages();
+    return () => controller.abort();
   }, [positionId]);
 
   // Update position when candidate changes (if editing)
-  const candidateId = form.watch('candidateId');
+  const candidateId = useWatch({ control: form.control, name: 'candidateId' });
 
   useEffect(() => {
     if (isEdit || !candidateId || form.getValues('positionId')) {
@@ -164,11 +158,9 @@ export function InterviewForm({
 
     // Find the candidate's position
     const candidate = candidates.find((c) => c.id === candidateId);
-    //@ts-expect-error type mismatch
 
     if (candidate?.positionId) {
-      //@ts-expect-error type mismatch
-      form.setValue('positionId', candidate.positionId);
+        form.setValue('positionId', candidate.positionId);
     }
   }, [candidateId, candidates, form, isEdit]);
 
@@ -265,7 +257,7 @@ export function InterviewForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Position</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={(value) => { field.onChange(value); form.setValue('stageId', null); }} value={field.value}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder='Select a position' />
@@ -317,8 +309,8 @@ export function InterviewForm({
                 <FormLabel>Interview Stage</FormLabel>
                 <Select
                   disabled={isLoadingStages || stages.length === 0}
-                  onValueChange={field.onChange}
-                  value={field.value || undefined} // Use null instead of an empty string
+                  onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
+                  value={field.value || 'none'}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -334,17 +326,17 @@ export function InterviewForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value={'None'}>None</SelectItem>{' '}
+                    <SelectItem value='none'>No stage</SelectItem>{' '}
                     {/* Use null here */}
                     {stages.map((stage) => (
                       <SelectItem key={stage.id} value={stage.id}>
-                        Stage {stage.order + 1}: {stage.name}
+                        {stage.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <FormDescription>
-                  The stage of the interview process
+                  {stageResult?.positionId === positionId && stageResult.failed ? 'Stages could not be loaded. Try selecting the position again.' : 'The stage of the interview process'}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -389,7 +381,7 @@ export function InterviewForm({
                           field.onChange(newDate);
                         }
                       }}
-                      initialFocus
+                      autoFocus
                     />
                     <div className='border-t p-3'>
                       <div className='flex justify-between items-center'>
@@ -455,7 +447,7 @@ export function InterviewForm({
                           field.onChange(newDate);
                         }
                       }}
-                      initialFocus
+                      autoFocus
                     />
                     <div className='border-t p-3'>
                       <div className='flex justify-between items-center'>

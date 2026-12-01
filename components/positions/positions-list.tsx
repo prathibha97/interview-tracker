@@ -48,7 +48,7 @@ export async function PositionsList() {
         <TableBody>
           {positions.map((position) => (
             <TableRow key={position.id}>
-              <TableCell className='font-medium'>{position.title}</TableCell>
+              <TableCell className='font-medium'><Link href={`/dashboard/positions/${position.id}`} className='text-primary hover:underline'>{position.title}</Link></TableCell>
               <TableCell>{position.department || '—'}</TableCell>
               <TableCell>{position.workflow?.name || '—'}</TableCell>
               <TableCell>

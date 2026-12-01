@@ -62,7 +62,7 @@ export function GeneralSettingsForm({ settings }: GeneralSettingsFormProps) {
     defaultInterviewLength: settings.defaultInterviewLength ?? 60,
   };
 
-  const form = useForm<SettingsFormValues>({
+  const form = useForm<z.input<typeof settingsSchema>, unknown, SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues,
   });
@@ -198,7 +198,7 @@ export function GeneralSettingsForm({ settings }: GeneralSettingsFormProps) {
                 <FormLabel>Default Interview Length (minutes)</FormLabel>
                 <Select
                   onValueChange={(value) => field.onChange(parseInt(value))}
-                  value={field.value.toString()}
+                  value={String(field.value ?? 60)}
                 >
                   <FormControl>
                     <SelectTrigger>

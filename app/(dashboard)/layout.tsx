@@ -1,32 +1,10 @@
-// app/(dashboard)/layout.tsx
-
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { DashboardNav } from '@/components/dashboard/dashboard-nav';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
-import { getCurrentUser } from '@/lib/auth';
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
-
-  if (!session || !session.user) {
-    redirect('/login');
-  }
-
-  const user = await getCurrentUser();
-
-  return (
-    <div className='flex min-h-screen flex-col'>
-      {/* @ts-expect-error Server Component */}
-      <DashboardHeader user={user!} />
-      <div className='flex flex-1'>
-        <DashboardNav role={user?.role} />
-        <main className='flex-1 bg-slate-50 p-6'>{children}</main>
-      </div>
-    </div>
-  );
+  if (!session?.user) redirect('/login');
+  return <div className='workspace-shell'><a href='#main-content' className='skip-link'>Skip to content</a><DashboardHeader user={session.user} /><div className='workspace-body'><DashboardNav role={session.user.role} /><main id='main-content' className='workspace-content'>{children}</main></div></div>;
 }

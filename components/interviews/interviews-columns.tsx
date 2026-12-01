@@ -22,7 +22,7 @@ import {
   Stage,
   User,
 } from '@/lib/generated/prisma';
-import { ColumnDef } from '@tanstack/react-table';
+import type { AppColumnDef } from '@/components/ui/data-table';
 import { format } from 'date-fns';
 import {
   ClipboardIcon,
@@ -41,7 +41,7 @@ export type InterviewWithRelations = Interview & {
   feedbacks: Pick<Feedback, 'id' | 'interviewerId'>[];
 };
 
-export const InterviewColumns: ColumnDef<InterviewWithRelations>[] = [
+export const InterviewColumns: AppColumnDef<InterviewWithRelations>[] = [
   {
     accessorKey: 'title',
     header: 'Interview',

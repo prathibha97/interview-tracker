@@ -14,7 +14,6 @@ import {
   Stage,
   User,
 } from '@/lib/generated/prisma';
-import { format } from 'date-fns';
 import {
   BriefcaseIcon,
   CalendarIcon,
@@ -67,9 +66,9 @@ export function InterviewDetail({
   // Format dates
   const startTime = new Date(interview.startTime);
   const endTime = new Date(interview.endTime);
-  const formattedDate = format(startTime, 'EEEE, MMMM d, yyyy');
-  const formattedStartTime = format(startTime, 'h:mm a');
-  const formattedEndTime = format(endTime, 'h:mm a');
+  const formattedDate = new Intl.DateTimeFormat('en', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(startTime);
+  const formattedStartTime = new Intl.DateTimeFormat('en', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }).format(startTime);
+  const formattedEndTime = new Intl.DateTimeFormat('en', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }).format(endTime);
 
   // Calculate duration in minutes
   const durationMinutes = Math.round(
@@ -89,7 +88,7 @@ export function InterviewDetail({
       <div className='grid gap-6 md:grid-cols-2'>
         <Card>
           <CardHeader>
-            <CardTitle>Interview Details</CardTitle>
+            <p className='desk-eyebrow mb-2'>The conversation</p><CardTitle className='font-serif text-2xl font-normal'>Interview brief</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
             <div className='grid grid-cols-[20px_1fr] gap-x-3 gap-y-2 items-start'>
@@ -97,7 +96,7 @@ export function InterviewDetail({
               <div>
                 <p className='font-medium'>{formattedDate}</p>
                 <p className='text-sm text-muted-foreground'>
-                  {formattedStartTime} - {formattedEndTime} ({formattedDuration}
+                  {formattedStartTime} - {formattedEndTime} UTC ({formattedDuration}
                   )
                 </p>
               </div>
@@ -157,7 +156,7 @@ export function InterviewDetail({
 
         <Card>
           <CardHeader>
-            <CardTitle>Interviewers</CardTitle>
+            <p className='desk-eyebrow mb-2'>The people</p><CardTitle className='font-serif text-2xl font-normal'>Your interview panel</CardTitle>
           </CardHeader>
           <CardContent>
             <div className='space-y-4'>

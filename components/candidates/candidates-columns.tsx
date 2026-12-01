@@ -3,7 +3,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ColumnDef } from '@tanstack/react-table';
+import type { AppColumnDef } from '@/components/ui/data-table';
 import { formatDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ export type CandidateWithRelations = Candidate & {
   position: Position | null;
 };
 
-export const CandidateColumns: ColumnDef<CandidateWithRelations>[] = [
+export const CandidateColumns: AppColumnDef<CandidateWithRelations>[] = [
   {
     accessorKey: 'name',
     header: 'Name',

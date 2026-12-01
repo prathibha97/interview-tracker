@@ -1,14 +1,14 @@
 import { Resend } from 'resend';
 import { formatDateTime } from './utils';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const getResend = () => new Resend(process.env.RESEND_API_KEY);
 
 const domain = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
 export const sendVerificationEmail = async (email: string, token: string) => {
   const confirmLink = `${domain}/new-verification?token=${token}`;
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: 'Acme <onboarding@resend.dev>',
     to: email,
     subject: 'Confirm your email',
@@ -19,7 +19,7 @@ export const sendVerificationEmail = async (email: string, token: string) => {
 export const sendPasswordResetEmail = async (email: string, token: string) => {
   const resetLink = `${domain}/new-password?token=${token}`;
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: 'Acme <onboarding@resend.dev>',
     to: email,
     subject: 'Reset Your password',
@@ -28,7 +28,7 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
 };
 
 export const sendTwoFactorTokenEmail = async (email: string, token: string) => {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: 'Acme <onboarding@resend.dev>',
     to: email,
     subject: '2FA Code',
@@ -116,16 +116,16 @@ export async function sendInterviewScheduleEmail({
       </div>
       
       <div style="margin-top: 40px; color: #777; font-size: 12px;">
-        <p>Best regards,<br>Interview Tracking System</p>
+        <p>Best regards,<br>Stagebook</p>
       </div>
     </div>
   `;
 
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from:
         process.env.EMAIL_FROM ||
-        'Interview Tracking <no-reply@yourcompany.com>',
+        'Stagebook <no-reply@yourcompany.com>',
       to: [to],
       subject,
       html,
@@ -197,16 +197,16 @@ export async function sendFeedbackReminderEmail({
       </div>
       
       <div style="margin-top: 40px; color: #777; font-size: 12px;">
-        <p>Best regards,<br>Interview Tracking System</p>
+        <p>Best regards,<br>Stagebook</p>
       </div>
     </div>
   `;
 
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from:
         process.env.EMAIL_FROM ||
-        'Interview Tracking <no-reply@yourcompany.com>',
+        'Stagebook <no-reply@yourcompany.com>',
       to: [to],
       subject,
       html,

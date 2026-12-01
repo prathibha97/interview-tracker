@@ -125,8 +125,8 @@ export function FeedbackForm({
           </Alert>
         )}
 
-        <div className='bg-slate-50 p-4 rounded-md mb-6'>
-          <h2 className='font-semibold text-lg mb-2'>Interview Details</h2>
+        <div className='bg-secondary/50 p-5 rounded-md mb-6'>
+          <h2 className='font-serif text-2xl mb-4'>The conversation</h2>
           <div className='grid grid-cols-2 gap-4 text-sm'>
             <div>
               <p className='text-muted-foreground'>Candidate:</p>
@@ -154,7 +154,7 @@ export function FeedbackForm({
             <FormItem>
               <FormLabel>Overall Rating</FormLabel>
               <FormControl>
-                <StarRating value={field.value} onChange={field.onChange} />
+                <StarRating label="Overall rating" value={field.value} onChange={field.onChange} />
               </FormControl>
               <FormDescription>
                 Rate the candidate's overall performance in the interview
@@ -268,6 +268,7 @@ export function FeedbackForm({
                     <FormLabel>Rating</FormLabel>
                     <FormControl>
                       <StarRating
+                        label="Skill rating"
                         value={field.value}
                         onChange={field.onChange}
                       />

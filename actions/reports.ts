@@ -1,6 +1,8 @@
 'use server';
 
 import { db } from '@/lib/db';
+import { auth } from '@/auth';
+import { UserRole } from '@/lib/generated/prisma';
 import {
   CandidateStatus,
   InterviewStatus,
@@ -14,6 +16,11 @@ export interface ReportFilters {
   positionId?: string;
   source?: string;
   minInterviews?: number;
+}
+
+async function requireReportAccess() {
+  const session = await auth();
+  if (!session?.user || (session.user.role !== UserRole.ADMIN && session.user.role !== UserRole.MANAGER)) throw new Error('Report access required');
 }
 
 // Helper function to sanitize filters
@@ -39,6 +46,7 @@ function sanitizeFilters(filters: ReportFilters = {}): ReportFilters {
 }
 
 export async function getCandidateStatusReport(rawFilters: ReportFilters = {}) {
+  await requireReportAccess();
   // Sanitize the filters to handle "$undefined" values
   const filters = sanitizeFilters(rawFilters);
 
@@ -98,14 +106,12 @@ export async function getCandidateStatusReport(rawFilters: ReportFilters = {}) {
     };
   } catch (error) {
     console.error('Failed to fetch candidate status report:', error);
-    return {
-      data: [],
-      totalCandidates: 0,
-    };
+    throw new Error('Report could not be loaded');
   }
 }
 
 export async function getSourceReport(rawFilters: ReportFilters = {}) {
+  await requireReportAccess();
   // Sanitize the filters
   const filters = sanitizeFilters(rawFilters);
 
@@ -132,7 +138,7 @@ export async function getSourceReport(rawFilters: ReportFilters = {}) {
     }
 
     // Add filter to exclude null sources
-    where.source = { not: null };
+    where.source = filters.source || { not: null };
 
     // Get candidates grouped by source
     const candidatesBySource = await db.candidate.groupBy({
@@ -163,14 +169,12 @@ export async function getSourceReport(rawFilters: ReportFilters = {}) {
     };
   } catch (error) {
     console.error('Failed to fetch source report:', error);
-    return {
-      data: [],
-      totalCandidates: 0,
-    };
+    throw new Error('Report could not be loaded');
   }
 }
 
 export async function getPositionReport(rawFilters: ReportFilters = {}) {
+  await requireReportAccess();
   // Sanitize the filters
   const filters = sanitizeFilters(rawFilters);
 
@@ -201,7 +205,7 @@ export async function getPositionReport(rawFilters: ReportFilters = {}) {
     }
 
     // Add filter to exclude null positions
-    where.positionId = { not: null };
+    where.positionId = filters.positionId || { not: null };
 
     // Get candidates grouped by position
     const candidatesByPosition = await db.candidate.groupBy({
@@ -248,14 +252,12 @@ export async function getPositionReport(rawFilters: ReportFilters = {}) {
     };
   } catch (error) {
     console.error('Failed to fetch position report:', error);
-    return {
-      data: [],
-      totalCandidates: 0,
-    };
+    throw new Error('Report could not be loaded');
   }
 }
 
 export async function getTimeToHireReport(rawFilters: ReportFilters = {}) {
+  await requireReportAccess();
   // Sanitize the filters
   const filters = sanitizeFilters(rawFilters);
 
@@ -354,11 +356,7 @@ export async function getTimeToHireReport(rawFilters: ReportFilters = {}) {
     };
   } catch (error) {
     console.error('Failed to fetch time to hire report:', error);
-    return {
-      avgTimeToHire: 0,
-      positionAverages: [],
-      totalHires: 0,
-    };
+    throw new Error('Report could not be loaded');
   }
 }
 
@@ -389,10 +387,10 @@ export async function getInterviewOutcomeReport(
     }
 
     if (filters.positionId) {
-      where.candidate = {
-        positionId: filters.positionId,
-      };
+      where.positionId = filters.positionId;
     }
+
+    if (filters.source) where.candidate = { source: filters.source };
 
     // Get completed interviews with their feedback
     const interviews = await db.interview.findMany({
@@ -448,16 +446,12 @@ export async function getInterviewOutcomeReport(
     };
   } catch (error) {
     console.error('Failed to fetch interview outcome report:', error);
-    return {
-      data: [],
-      totalFeedback: 0,
-      totalInterviews: 0,
-      interviewsWithFeedback: 0,
-    };
+    throw new Error('Report could not be loaded');
   }
 }
 
 export async function getMonthlyHiresReport(rawFilters: ReportFilters = {}) {
+  await requireReportAccess();
   // Sanitize the filters
   const filters = sanitizeFilters(rawFilters);
 
@@ -533,9 +527,6 @@ export async function getMonthlyHiresReport(rawFilters: ReportFilters = {}) {
     };
   } catch (error) {
     console.error('Failed to fetch monthly hires report:', error);
-    return {
-      data: [],
-      totalHires: 0,
-    };
+    throw new Error('Report could not be loaded');
   }
 }

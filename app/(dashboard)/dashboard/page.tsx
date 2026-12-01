@@ -1,65 +1,12 @@
-// app/(dashboard)/dashboard/page.tsx
+import Link from 'next/link';
+import { Plus } from 'lucide-react';
+import { HiringDesk } from '@/components/dashboard/hiring-desk';
+import { getHiringDesk } from '@/data/hiring-desk';
+import { Button } from '@/components/ui/button';
 
-import { auth } from '@/auth';
-import { redirect } from 'next/navigation';
-import { DashboardOverview } from '@/components/dashboard/dashboard-overview';
-import { DashboardSummary } from '@/components/dashboard/dashboard-summary';
-import { DashboardCharts } from '@/components/dashboard/dashboard-charts';
-import {
-  getUpcomingInterviews,
-  getRecentCandidates,
-  getDashboardStats,
-} from '@/data/dashboard';
-import { Suspense } from 'react';
-import { UserRole } from '@/lib/generated/prisma';
+export const metadata = { title: 'Hiring desk' };
 
 export default async function DashboardPage() {
-  const session = await auth();
-
-  if (!session || !session.user) {
-    redirect('/login');
-  }
-
-  // Fetch data for the dashboard
-  const upcomingInterviews = await getUpcomingInterviews();
-  const recentCandidates = await getRecentCandidates();
-  const stats = await getDashboardStats();
-
-  const isManager =
-    session.user.role === UserRole.ADMIN ||
-    session.user.role === UserRole.MANAGER;
-
-  return (
-    <div className='space-y-6'>
-      <div>
-        <h1 className='text-3xl font-bold'>Dashboard</h1>
-        <p className='text-muted-foreground'>
-          Overview of your interview tracking system
-        </p>
-      </div>
-
-      <Suspense fallback={<div>Loading stats...</div>}>
-        <DashboardSummary stats={stats} />
-      </Suspense>
-
-      {isManager && (
-        <Suspense fallback={<div>Loading charts...</div>}>
-          <DashboardCharts stats={stats} />
-        </Suspense>
-      )}
-
-      <div className='grid gap-6 md:grid-cols-2'>
-        <DashboardOverview
-          title='Upcoming Interviews'
-          data={upcomingInterviews}
-          viewAllHref='/dashboard/interviews'
-        />
-        <DashboardOverview
-          title='Recent Candidates'
-          data={recentCandidates}
-          viewAllHref='/dashboard/candidates'
-        />
-      </div>
-    </div>
-  );
+  const data = await getHiringDesk();
+  return <div><div className='desk-pagehead'><div><span className='desk-eyebrow'>Your hiring workspace</span><h1>Keep hiring moving.</h1><p>{data.manager ? 'The people, conversations, and follow-ups that need you next.' : 'Your upcoming conversations and interview feedback, in one place.'}</p></div><Button asChild><Link href='/dashboard/candidates/new'><Plus aria-hidden='true' />Add candidate</Link></Button></div><HiringDesk data={data} /></div>;
 }

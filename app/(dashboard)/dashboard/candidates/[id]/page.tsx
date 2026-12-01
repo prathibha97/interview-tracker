@@ -48,9 +48,9 @@ export default async function CandidateDetailsPage({
 
   return (
     <div className='space-y-6'>
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-wrap items-start justify-between gap-5'>
         <div>
-          <div className='flex items-center gap-3'>
+          <div className='flex flex-wrap items-center gap-3'>
             <h1 className='text-3xl font-bold'>{candidate.name}</h1>
             <Badge variant='outline' className={`${statusClass} border-0`}>
               {candidate.status.replace(/_/g, ' ')}
@@ -103,25 +103,25 @@ export default async function CandidateDetailsPage({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value='info' className='p-4 bg-white rounded-md border'>
+        <TabsContent value='info' className='p-5 bg-card rounded-md border'>
           <CandidateInfo candidate={candidate} />
         </TabsContent>
 
         <TabsContent
           value='interviews'
-          className='p-4 bg-white rounded-md border'
+          className='p-5 bg-card rounded-md border'
         >
           <CandidateInterviews interviews={candidate.interviews} />
         </TabsContent>
 
         <TabsContent
           value='feedback'
-          className='p-4 bg-white rounded-md border'
+          className='p-5 bg-card rounded-md border'
         >
           <CandidateFeedback feedbacks={candidate.feedbacks} />
         </TabsContent>
 
-        <TabsContent value='notes' className='p-4 bg-white rounded-md border'>
+        <TabsContent value='notes' className='p-5 bg-card rounded-md border'>
           <CandidateNotes notes={candidate.notes} candidateId={candidate.id} />
         </TabsContent>
       </Tabs>

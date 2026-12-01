@@ -1,5 +1,7 @@
 'use client';
 
+import { BrandMark } from '@/components/brand/brand-mark';
+
 import { login } from '@/actions/auth/login';
 import { Button } from '@/components/ui/button';
 import {
@@ -65,12 +67,7 @@ export function LoginForm() {
 
   return (
     <div className='w-full h-full mx-auto my-auto max-w-md space-y-6'>
-      <div className='space-y-2 text-center'>
-        <h1 className='text-3xl font-bold'>Login</h1>
-        <p className='text-gray-500'>
-          Enter your credentials to access your account
-        </p>
-      </div>
+      <div className='space-y-6'><Link href='/' className='flex items-center gap-3 text-sm font-medium'><BrandMark />Stagebook</Link><div><h1 className='font-serif text-3xl tracking-tight'>Back to the conversation.</h1><p className='mt-3 text-sm leading-relaxed text-muted-foreground'>Sign in to your hiring workspace.</p></div></div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>
@@ -122,7 +119,7 @@ export function LoginForm() {
       </Form>
 
       <div className='text-center text-sm'>
-        <p className='text-gray-500'>
+        <p className='text-muted-foreground'>
           Don&apos;t have an account?{' '}
           <Link href='/register' className='text-primary font-medium'>
             Register

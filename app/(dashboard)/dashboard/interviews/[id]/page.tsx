@@ -53,10 +53,10 @@ export default async function InterviewDetailPage({
 
   return (
     <div className='space-y-6'>
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-wrap items-start justify-between gap-5'>
         <div>
-          <div className='flex items-center gap-3'>
-            <h1 className='text-3xl font-bold'>{interview.title}</h1>
+          <div className='flex flex-wrap items-center gap-3'>
+            <h1 className='interview-brief-heading'>{interview.title}</h1>
             <Badge variant='outline' className={`${statusClass} border-0`}>
               {interview.status.replace(/_/g, ' ')}
             </Badge>
